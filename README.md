@@ -110,6 +110,8 @@ Rhine 通过 Spotify 官方的 Soloist 客户端在本机播放。Rhine 的 Spot
 
 Spotify 曲库可在官方客户端浏览，然后将歌曲、专辑、歌单或单集的分享链接粘贴到 Rhine 面板。
 
+Spotify 歌词来自 [LRCLIB](https://lrclib.net/docs)。Rhine 在 Spotify 歌曲播放时用歌名和艺人搜索，再按专辑及曲长核对候选曲目。面板会随进度高亮同步歌词，也能阅读纯文本歌词。Windows 和 macOS 上可打开「桌面歌词」，收起 Spotify 面板后仍可查看同步歌词。结束时在 Spotify 面板点「断开」。
+
 
 
 ## 功能列表

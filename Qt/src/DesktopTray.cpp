@@ -4,6 +4,7 @@
 #include "SpotifyPanel.h"
 #include "TrayIcon.h"
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+#include "DesktopLyricsController.h"
 #include "DesktopLyricsSettings.h"
 #endif
 #ifdef Q_OS_MACOS
@@ -18,6 +19,7 @@
 #endif
 #include <QSignalBlocker>
 #include <QWindow>
+#include <utility>
 
 namespace {
 // 未保存过关闭行为时默认驻留托盘；只有显式选择“退出播放器”才结束进程。
@@ -34,7 +36,7 @@ bool closesToTray() {
  * 建立驻留图标与退出菜单
  */
 DesktopTray::DesktopTray(QWindow *window, Engine *engine, QObject *parent)
-    : QObject(parent), m_window(window) {
+    : QObject(parent), m_window(window), m_engine(engine) {
 #ifdef Q_OS_LINUX
     // 部分托盘只响应右键菜单；显式给一个恢复入口，不依赖左键单击行为。
     auto show = m_menu.addAction(QStringLiteral("显示主窗口"));
@@ -86,7 +88,21 @@ DesktopTray::~DesktopTray() = default;
 
 void DesktopTray::openSpotifyPanel() {
     if (!m_spotify) {
-        m_spotify = std::make_unique<SpotifyPanel>();
+        SpotifyLyrics::Fetch fetch;
+        if (m_engine) {
+            fetch = [host = &m_engine->host](QJsonObject track, SpotifyLyrics::Reply done) {
+                host->requestJson("/native/spotify/lyrics", std::move(track),
+                                  [done = std::move(done)](const QJsonObject &result, const QString &error) {
+                                      done(error.isEmpty() ? result["body"].toObject() : QJsonObject{});
+                                  });
+            };
+        }
+        m_spotify = std::make_unique<SpotifyPanel>(std::move(fetch));
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+        if (m_desktopLyricsController) {
+            m_desktopLyricsController->setSpotifyLyrics(&m_spotify->lyrics());
+        }
+#endif
         m_spotify->winId();
         m_spotify->windowHandle()->setTransientParent(m_window);
     }
@@ -130,9 +146,13 @@ bool DesktopTray::eventFilter(QObject *watched, QEvent *event) {
 }
 
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
-void DesktopTray::attachDesktopLyrics(DesktopLyricsSettings *settings) {
+void DesktopTray::attachDesktopLyrics(DesktopLyricsSettings *settings, DesktopLyricsController *controller) {
     if (!settings || m_desktopLyrics) {
         return;
+    }
+    m_desktopLyricsController = controller;
+    if (m_desktopLyricsController && m_spotify) {
+        m_desktopLyricsController->setSpotifyLyrics(&m_spotify->lyrics());
     }
     auto *action = new QAction(QStringLiteral("桌面歌词"), this);
     action->setCheckable(true);

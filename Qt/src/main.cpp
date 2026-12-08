@@ -1208,7 +1208,7 @@ int main(int argc, char **argv) {
             tray = std::make_unique<DesktopTray>(shell->window(), backend.get(), &application);
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
             if (tray && desktopLyricsSettings) {
-                tray->attachDesktopLyrics(desktopLyricsSettings.get());
+                tray->attachDesktopLyrics(desktopLyricsSettings.get(), desktopLyricsController.get());
             }
 #endif
 #endif
@@ -1286,7 +1286,7 @@ int main(int argc, char **argv) {
     tray = std::make_unique<DesktopTray>(window, backend.get(), &application);
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     if (tray && desktopLyricsSettings) {
-        tray->attachDesktopLyrics(desktopLyricsSettings.get());
+        tray->attachDesktopLyrics(desktopLyricsSettings.get(), desktopLyricsController.get());
     }
 #endif
 #endif

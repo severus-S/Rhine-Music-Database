@@ -4,15 +4,18 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QHostAddress>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
 #include <QWebSocketServer>
 #include <functional>
 #include <memory>
+#include <utility>
 
 namespace {
 bool waitFor(const std::function<bool()> &ready) {
@@ -46,7 +49,12 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    SpotifyPanel panel;
+    QList<QJsonObject> lyricRequests;
+    SpotifyLyrics::Reply replyLyrics;
+    SpotifyPanel panel([&](QJsonObject track, SpotifyLyrics::Reply callback) {
+        lyricRequests.append(track);
+        replyLyrics = std::move(callback);
+    });
     panel.show();
     auto *port = panel.findChild<QSpinBox *>("soloistPort");
     auto *connection = panel.findChild<QPushButton *>("soloistConnect");
@@ -56,7 +64,8 @@ int main(int argc, char **argv) {
     auto *playPause = panel.findChild<QPushButton *>("soloistPlayPause");
     auto *seek = panel.findChild<QSlider *>("soloistSeek");
     auto *link = panel.findChild<QLineEdit *>("soloistLink");
-    if (!port || !connection || !title || !status || !error || !playPause || !seek || !link) {
+    auto *lyricText = panel.findChild<QPlainTextEdit *>("spotifyLyricText");
+    if (!port || !connection || !title || !status || !error || !playPause || !seek || !link || !lyricText) {
         qCritical("Missing Spotify panel controls");
         return 1;
     }
@@ -98,13 +107,32 @@ int main(int argc, char **argv) {
     peer->sendTextMessage(R"({
       "type":"playback_state","status":"playing","is_active":true,"volume":65,
       "item":{"uri":"spotify:track:6rqhFgbbKwnb9MLmUQDhG6","decorations":{
-        "identity":{"name":"A test track"},"playback":{"duration_ms":210000}}},
+        "identity":{"name":"A test track"},"playback":{"duration_ms":210000},
+        "parent":{"entity":{"decorations":{"identity":{"name":"Test album"}}}},
+        "creators":[{"entity":{"decorations":{"identity":{"name":"Test artist"}}}}]}},
       "position":{"position_ms":1000,"speed":1.0},"available_actions":{"pause":{},"seek":{}}
     })");
     if (!waitFor(
             [&] { return title->text() == "A test track" && playPause->isEnabled() && seek->isEnabled(); }) ||
         seek->value() < 1000 || seek->maximum() != 210000) {
         qCritical("Spotify snapshot was not reflected in the native panel");
+        return 1;
+    }
+    if (!waitFor([&] { return bool(replyLyrics); }) ||
+        lyricRequests.takeFirst() != QJsonObject{{"title", "A test track"},
+                                                 {"album", "Test album"},
+                                                 {"artists", QJsonArray{"Test artist"}},
+                                                 {"durationMs", 210000}}) {
+        qCritical("Spotify provided incorrect metadata to the lyrics service");
+        return 1;
+    }
+    replyLyrics(
+        QJsonDocument::fromJson(R"({"code":200,"value":{"source":"lrclib","timing":"line","offsetMs":0,
+      "lines":[{"startMs":200,"text":"first lyric"},{"startMs":16000,"text":"second lyric"}]}})")
+            .object());
+    if (!lyricText->isVisible() || lyricText->toPlainText() != "first lyric\nsecond lyric" ||
+        panel.lyrics().index() != 0 || lyricText->extraSelections().size() != 1) {
+        qCritical("Synchronized lyrics were not displayed in the Spotify panel");
         return 1;
     }
     playPause->click();
@@ -119,11 +147,22 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    panel.hide();
+    peer->sendTextMessage(R"({"type":"position_sync","position":{"position_ms":17000,"speed":1.0}})");
+    if (!waitFor([&] { return panel.lyrics().index() == 1; }) || !panel.lyrics().engaged()) {
+        qCritical("Spotify lyrics stopped synchronizing while the panel was closed");
+        return 1;
+    }
+    panel.show();
     peer->sendTextMessage(R"({"type":"auth_state","logged_in":false,"is_active":true})");
     if (!waitFor([&] {
             return !playPause->isEnabled() && !link->isEnabled() && title->text() != "A test track";
         })) {
         qCritical("Spotify playback data or commands were retained after logout");
+        return 1;
+    }
+    if (lyricText->isVisible() || !lyricText->toPlainText().isEmpty() || panel.lyrics().index() != -1) {
+        qCritical("Spotify lyrics were retained after logout");
         return 1;
     }
     peer->close();

@@ -633,6 +633,7 @@ if(NOT RHINE_MOBILE_PLATFORM)
     if(WIN32 OR (APPLE AND NOT IOS) OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_sources(RhineMusicDatabase PRIVATE Qt/src/DesktopTray.cpp Qt/src/DesktopTray.h
                                                   Qt/src/SpotifySoloist.cpp Qt/src/SpotifySoloist.h
+                                                  Qt/src/SpotifyLyrics.cpp Qt/src/SpotifyLyrics.h
                                                   Qt/src/SpotifyPanel.cpp Qt/src/SpotifyPanel.h)
         target_link_libraries(RhineMusicDatabase PRIVATE Qt6::Widgets Qt6::WebSockets)
     endif()
@@ -861,6 +862,7 @@ enable_testing()
 if(TARGET Qt6::WebSockets)
     qt_add_executable(RhineSpotifySoloistRegression Qt/tests/SpotifySoloistChecks.cpp
                       Qt/src/SpotifySoloist.cpp Qt/src/SpotifySoloist.h
+                      Qt/src/SpotifyLyrics.cpp Qt/src/SpotifyLyrics.h
                       Qt/src/SpotifyPanel.cpp Qt/src/SpotifyPanel.h)
     target_include_directories(RhineSpotifySoloistRegression PRIVATE Qt/src)
     target_link_libraries(RhineSpotifySoloistRegression PRIVATE Qt6::Widgets Qt6::WebSockets)

@@ -145,6 +145,8 @@ void SpotifySoloist::resetPlayback() {
     m_status.clear();
     m_title.clear();
     m_creators.clear();
+    m_artistNames.clear();
+    m_album.clear();
     m_itemLink.clear();
     m_actions = {};
     m_durationMs = 0;
@@ -192,6 +194,8 @@ void SpotifySoloist::receive(const QString &text) {
         }
         m_title = identity.value("name").toString();
         m_creators = creators.join(QStringLiteral(" · "));
+        m_artistNames = std::move(creators);
+        m_album = entityName(decorations.value("parent").toObject().value("entity").toObject());
         m_itemLink = trackLink(item.value("uri").toString());
         m_status = message.value("status").toString();
         m_active = message.value("is_active").toBool();
@@ -201,6 +205,7 @@ void SpotifySoloist::receive(const QString &text) {
         updatePosition(message.value("position").toObject());
     } else if (type == "position_sync") {
         updatePosition(message.value("position").toObject());
+        emit positionChanged();
         return;
     } else if (type == "volume_changed") {
         m_volume = message.value("volume").toInt(-1);

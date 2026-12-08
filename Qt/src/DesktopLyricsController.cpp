@@ -2,6 +2,7 @@
 #include "DesktopLyricsSettings.h"
 #include "DesktopLyricsWindow.h"
 #include "Engine.h"
+#include "SpotifyLyrics.h"
 #include <QGuiApplication>
 #include <QScreen>
 #include <QTimer>
@@ -65,6 +66,20 @@ DesktopLyricsController::DesktopLyricsController(Engine *engine, DesktopLyricsSe
 }
 
 DesktopLyricsController::~DesktopLyricsController() = default;
+
+void DesktopLyricsController::setSpotifyLyrics(SpotifyLyrics *lyrics) {
+    if (m_spotify == lyrics) {
+        return;
+    }
+    if (m_spotify) {
+        disconnect(m_spotify, nullptr, this, nullptr);
+    }
+    m_spotify = lyrics;
+    if (lyrics) {
+        connect(lyrics, &SpotifyLyrics::lineChanged, this, &DesktopLyricsController::refresh);
+    }
+    refresh();
+}
 
 void DesktopLyricsController::bindScreens() {
     for (const auto &connection : m_screenConnections) {
@@ -183,9 +198,13 @@ void DesktopLyricsController::presentEmpty(const QRect &available) {
 }
 
 std::optional<DesktopLyrics::Content> DesktopLyricsController::currentContent() const {
-    const auto &lyrics = m_engine->player().lyrics;
+    const auto &player = m_engine->player();
+    if (m_spotify && m_spotify->engaged() && !player.state.value("playing").toBool()) {
+        return DesktopLyrics::contentAt(m_spotify->document(), m_spotify->index(), {}, false);
+    }
+    const auto &lyrics = player.lyrics;
     auto &display = m_engine->lyricDisplay();
-    display.sync(lyrics.document(), m_engine->player().current);
+    display.sync(lyrics.document(), player.current);
     return DesktopLyrics::contentAt(lyrics.document(), lyrics.index, display.annotations().at(lyrics.index),
                                     display.showTranslation());
 }

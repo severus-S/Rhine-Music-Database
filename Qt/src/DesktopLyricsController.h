@@ -2,6 +2,7 @@
 #include "DesktopLyricsLayout.h"
 #include <QMetaObject>
 #include <QObject>
+#include <QPointer>
 #include <QPoint>
 #include <QRect>
 #include <QVector>
@@ -11,6 +12,7 @@
 class DesktopLyricsSettings;
 class DesktopLyricsWindow;
 class Engine;
+class SpotifyLyrics;
 
 // 桌面悬浮歌词控制器
 class DesktopLyricsController : public QObject {
@@ -18,6 +20,7 @@ class DesktopLyricsController : public QObject {
   public:
     DesktopLyricsController(Engine *engine, DesktopLyricsSettings *settings, QObject *parent = nullptr);
     ~DesktopLyricsController() override;
+    void setSpotifyLyrics(SpotifyLyrics *lyrics);
 
   private:
     void bindScreens();
@@ -28,6 +31,7 @@ class DesktopLyricsController : public QObject {
 
     Engine *m_engine = nullptr;
     DesktopLyricsSettings *m_settings = nullptr;
+    QPointer<SpotifyLyrics> m_spotify;
     DesktopLyrics::TextMetrics m_metrics;
     std::unique_ptr<DesktopLyricsWindow> m_window;
     bool m_preview = false;

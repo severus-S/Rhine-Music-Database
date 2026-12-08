@@ -9,6 +9,7 @@ class Engine;
 class QWindow;
 class SpotifyPanel;
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+class DesktopLyricsController;
 class DesktopLyricsSettings;
 #endif
 #ifdef Q_OS_MACOS
@@ -21,7 +22,7 @@ class DesktopTray : public QObject {
     explicit DesktopTray(QWindow *window, Engine *engine, QObject *parent = nullptr);
     ~DesktopTray() override;
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
-    void attachDesktopLyrics(DesktopLyricsSettings *settings);
+    void attachDesktopLyrics(DesktopLyricsSettings *settings, DesktopLyricsController *controller);
 #endif
 
   protected:
@@ -33,6 +34,7 @@ class DesktopTray : public QObject {
     void quitApplication();
     void openSpotifyPanel();
     QWindow *m_window;
+    Engine *m_engine;
     QMenu m_menu;
 #if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
     QSystemTrayIcon m_icon;
@@ -43,6 +45,7 @@ class DesktopTray : public QObject {
     QAction *m_quit = nullptr;
     std::unique_ptr<SpotifyPanel> m_spotify;
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    DesktopLyricsController *m_desktopLyricsController = nullptr;
     QAction *m_desktopLyrics = nullptr;
     QAction *m_desktopLyricsLocked = nullptr;
 #endif

@@ -2,6 +2,7 @@
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QObject>
+#include <QStringList>
 #include <QTimer>
 #include <QUrl>
 #include <QWebSocket>
@@ -42,6 +43,12 @@ class SpotifySoloist : public QObject {
     const QString &creators() const {
         return m_creators;
     }
+    const QStringList &artistNames() const {
+        return m_artistNames;
+    }
+    const QString &album() const {
+        return m_album;
+    }
     const QUrl &itemLink() const {
         return m_itemLink;
     }
@@ -54,6 +61,7 @@ class SpotifySoloist : public QObject {
 
   signals:
     void changed();
+    void positionChanged();
     void error(QString message);
     void commandAccepted();
 
@@ -72,6 +80,8 @@ class SpotifySoloist : public QObject {
     bool m_loggedIn = false;
     bool m_active = false;
     QString m_device, m_status, m_title, m_creators;
+    QStringList m_artistNames;
+    QString m_album;
     QUrl m_itemLink;
     QJsonObject m_actions;
     int m_durationMs = 0;

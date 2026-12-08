@@ -256,6 +256,10 @@ async function dispatchRequest(message) {
         }
         return { body: result, cookies: [] };
     }
+    if (message.route === '/native/spotify/lyrics') {
+        const { spotifyLyrics } = require('./spotify-lyrics.cjs');
+        return { body: await spotifyLyrics(message.params), cookies: [] };
+    }
     if (message.route?.startsWith('/native/')) {
         const [, , provider, operation] = String(message.route).split('/');
         if (!provider || !operation) {

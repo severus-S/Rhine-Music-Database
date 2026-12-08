@@ -46,6 +46,7 @@ run(process.execPath, ['--test', 'scripts/test-ios-bridge-plugin.cjs']);
 run(process.execPath, ['--test', 'scripts/test-plugin-registry.cjs']);
 run(process.execPath, ['--test', 'scripts/test-system-proxy.cjs']);
 run(process.execPath, ['--test', 'scripts/test-plugin-package.cjs']);
+run(process.execPath, ['--test', 'scripts/test-spotify-lyrics.cjs']);
 
 run(
     'ctest',

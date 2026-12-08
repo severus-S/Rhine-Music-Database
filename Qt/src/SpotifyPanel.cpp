@@ -4,14 +4,17 @@
 #include <QFont>
 #include <QFrame>
 #include <QGridLayout>
-#include <QHideEvent>
+#include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
+#include <QTextBlock>
 #include <QVBoxLayout>
+#include <utility>
 
 namespace {
 QString formatTime(qint64 ms) {
@@ -27,7 +30,8 @@ QLabel *plainLabel(QWidget *parent) {
 }
 }
 
-SpotifyPanel::SpotifyPanel(QWidget *parent) : QDialog(parent) {
+SpotifyPanel::SpotifyPanel(SpotifyLyrics::Fetch fetchLyrics, QWidget *parent)
+    : QDialog(parent), m_lyrics(&m_player, std::move(fetchLyrics)) {
     setWindowTitle(QStringLiteral("Spotify · Rhine Music Database"));
     setModal(false);
     auto *panel = new QVBoxLayout(this);
@@ -125,6 +129,23 @@ SpotifyPanel::SpotifyPanel(QWidget *parent) : QDialog(parent) {
     playLinkRow->addWidget(m_playUri);
     panel->addLayout(playLinkRow);
 
+    auto *lyricsHeader = new QHBoxLayout;
+    m_lyricStatus = plainLabel(this);
+    m_lyricStatus->setObjectName("spotifyLyricStatus");
+    m_lyricRetry = new QPushButton(QStringLiteral("重试歌词"), this);
+    lyricsHeader->addWidget(m_lyricStatus, 1);
+    lyricsHeader->addWidget(m_lyricRetry);
+    panel->addLayout(lyricsHeader);
+    m_lyricText = new QPlainTextEdit(this);
+    m_lyricText->setObjectName("spotifyLyricText");
+    m_lyricText->setAccessibleName(QStringLiteral("Spotify 歌词"));
+    m_lyricText->setReadOnly(true);
+    m_lyricText->setMinimumHeight(fontMetrics().lineSpacing() * 7);
+    panel->addWidget(m_lyricText, 1);
+    connect(m_lyricRetry, &QPushButton::clicked, &m_lyrics, &SpotifyLyrics::retry);
+    connect(&m_lyrics, &SpotifyLyrics::documentChanged, this, &SpotifyPanel::updateLyrics);
+    connect(&m_lyrics, &SpotifyLyrics::lineChanged, this, &SpotifyPanel::highlightLyric);
+
     for (auto *button : findChildren<QPushButton *>()) {
         button->setAutoDefault(false);
     }
@@ -186,18 +207,14 @@ SpotifyPanel::SpotifyPanel(QWidget *parent) : QDialog(parent) {
         }
     });
     connect(&m_player, &SpotifySoloist::changed, this, &SpotifyPanel::updateControls);
+    connect(&m_player, &SpotifySoloist::positionChanged, this, &SpotifyPanel::updateProgress);
     connect(&m_player, &SpotifySoloist::error, this, &SpotifyPanel::showError);
     connect(&m_player, &SpotifySoloist::commandAccepted, m_error, &QWidget::hide);
     connect(&m_progress, &QTimer::timeout, this, &SpotifyPanel::updateProgress);
     m_progress.setInterval(250);
+    updateLyrics();
     updateControls();
     resize(480, sizeHint().height());
-}
-
-void SpotifyPanel::hideEvent(QHideEvent *event) {
-    QDialog::hideEvent(event);
-    m_error->hide();
-    m_player.disconnectFromLocal();
 }
 
 void SpotifyPanel::showError(const QString &message) {
@@ -266,6 +283,7 @@ void SpotifyPanel::updateReadyToPlay() {
 }
 
 void SpotifyPanel::updateProgress() {
+    m_lyrics.sync();
     const QSignalBlocker blocker(m_seek);
     if (!m_seek->isSliderDown()) {
         m_seek->setValue(int(m_player.positionMs()));
@@ -277,4 +295,66 @@ void SpotifyPanel::updateProgress() {
     if (m_time->text() != time) {
         m_time->setText(time);
     }
+}
+
+void SpotifyPanel::updateLyrics() {
+    using Status = SpotifyLyrics::Status;
+    const auto status = m_lyrics.status();
+    m_lyricRetry->setVisible(status == Status::Error || status == Status::RateLimited);
+    m_lyricText->setVisible(status == Status::Timed || status == Status::Plain);
+    QString text;
+    switch (status) {
+    case Status::Idle:
+        m_lyricStatus->setText(QStringLiteral("播放 Spotify 歌曲后显示歌词。"));
+        break;
+    case Status::Loading:
+        m_lyricStatus->setText(QStringLiteral("正在查找歌词…"));
+        break;
+    case Status::Timed: {
+        m_lyricStatus->setText(QStringLiteral("同步歌词 · LRCLIB"));
+        QStringList lines;
+        for (const auto &line : m_lyrics.document()["lines"].toArray()) {
+            auto row = line.toObject()["text"].toString();
+            row.replace(QLatin1Char('\n'), QLatin1Char(' '));
+            row.replace(QChar::ParagraphSeparator, QLatin1Char(' '));
+            lines.append(row);
+        }
+        text = lines.join(QLatin1Char('\n'));
+        break;
+    }
+    case Status::Plain:
+        m_lyricStatus->setText(QStringLiteral("纯文本歌词 · LRCLIB"));
+        text = m_lyrics.document()["plainText"].toString();
+        break;
+    case Status::Missing:
+        m_lyricStatus->setText(QStringLiteral("没有找到与当前版本匹配的歌词。"));
+        break;
+    case Status::Instrumental:
+        m_lyricStatus->setText(QStringLiteral("这首曲目是纯音乐。"));
+        break;
+    case Status::Error:
+        m_lyricStatus->setText(QStringLiteral("暂时无法从 LRCLIB 读取歌词。"));
+        break;
+    case Status::RateLimited:
+        m_lyricStatus->setText(QStringLiteral("歌词请求过于频繁。请稍后重试。"));
+        break;
+    }
+    m_lyricText->setPlainText(text);
+    highlightLyric();
+}
+
+void SpotifyPanel::highlightLyric() {
+    const auto block = m_lyricText->document()->findBlockByNumber(m_lyrics.index());
+    if (!block.isValid()) {
+        m_lyricText->setExtraSelections({});
+        return;
+    }
+    QTextEdit::ExtraSelection line;
+    line.cursor = QTextCursor(block);
+    line.format.setProperty(QTextFormat::FullWidthSelection, true);
+    line.format.setBackground(m_lyricText->palette().highlight());
+    line.format.setForeground(m_lyricText->palette().highlightedText());
+    m_lyricText->setExtraSelections({line});
+    m_lyricText->setTextCursor(line.cursor);
+    m_lyricText->centerCursor();
 }
