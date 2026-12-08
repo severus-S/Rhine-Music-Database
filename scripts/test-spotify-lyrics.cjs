@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { spotifyLyrics } = require('../MusicBridge/spotify-lyrics.cjs');
+const { spotifyLyrics } = require('../MusicBridge/client/spotify-lyrics.cjs');
 
 const track = {
     title: 'Song & Moon',

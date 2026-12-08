@@ -1,4 +1,4 @@
-const { normalizeLyrics } = require('./lyrics-format.cjs');
+const { normalizeLyrics } = require('../lyrics-format.cjs');
 
 const AGENT = 'Rhine Music Database (https://github.com/Rhine-Music-Database/Rhine-Music-Database)';
 const MAX_RESPONSE_BYTES = 1024 * 1024;
