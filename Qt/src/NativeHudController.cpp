@@ -1278,6 +1278,10 @@ void NativeHud::action(QString value) {
     if (categorizedSettingsOpen() && !closing && categorizedSettingsAction(value)) {
         return;
     }
+    if (PlatformFeatures::SpotifySoloist && value == "spotify:open" && modal == "settings" && !closing) {
+        emit m_host->spotifyPanelRequested();
+        return;
+    }
     if (modal == "settings" && !closing &&
         (value == "settings:scroll-up" || value == "settings:scroll-down")) {
         const auto movement = value == "settings:scroll-down" ? 120. : -120.;

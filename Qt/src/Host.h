@@ -169,6 +169,7 @@ class Host : public QObject {
     void pluginInstallConfirmation(QJsonObject details);
     void pluginInstallFinished(QString error);
     void pluginRuntimeFailed(QString id, QString reason);
+    void spotifyPanelRequested();
 
   private:
     bool canLoadLocalCover() const;

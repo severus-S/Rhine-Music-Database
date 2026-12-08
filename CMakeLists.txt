@@ -63,7 +63,7 @@ find_package(
                ShaderTools
                Multimedia)
 if(WIN32 OR (APPLE AND NOT IOS) OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    find_package(Qt6 6.12 REQUIRED COMPONENTS Widgets)
+    find_package(Qt6 6.12 REQUIRED COMPONENTS Widgets WebSockets)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # MPRIS：Linux 桌面媒体控件通过会话 D-Bus 发现播放器。
@@ -631,9 +631,10 @@ if(NOT RHINE_MOBILE_PLATFORM)
     target_sources(RhineMusicDatabase PRIVATE Qt/tests/PlaybackServiceChecks.cpp
                                               Qt/tests/WindowTransitionChecks.cpp)
     if(WIN32 OR (APPLE AND NOT IOS) OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        find_package(Qt6 6.12 REQUIRED COMPONENTS Widgets)
-        target_sources(RhineMusicDatabase PRIVATE Qt/src/DesktopTray.cpp Qt/src/DesktopTray.h)
-        target_link_libraries(RhineMusicDatabase PRIVATE Qt6::Widgets)
+        target_sources(RhineMusicDatabase PRIVATE Qt/src/DesktopTray.cpp Qt/src/DesktopTray.h
+                                                  Qt/src/SpotifySoloist.cpp Qt/src/SpotifySoloist.h
+                                                  Qt/src/SpotifyPanel.cpp Qt/src/SpotifyPanel.h)
+        target_link_libraries(RhineMusicDatabase PRIVATE Qt6::Widgets Qt6::WebSockets)
     endif()
     # 后台可执行文件不链接 Qt Quick、QML 或任何渲染资源。
     qt_add_executable(
@@ -857,6 +858,16 @@ if(RHINE_MOBILE_PLATFORM)
     return()
 endif()
 enable_testing()
+if(TARGET Qt6::WebSockets)
+    qt_add_executable(RhineSpotifySoloistRegression Qt/tests/SpotifySoloistChecks.cpp
+                      Qt/src/SpotifySoloist.cpp Qt/src/SpotifySoloist.h
+                      Qt/src/SpotifyPanel.cpp Qt/src/SpotifyPanel.h)
+    target_include_directories(RhineSpotifySoloistRegression PRIVATE Qt/src)
+    target_link_libraries(RhineSpotifySoloistRegression PRIVATE Qt6::Widgets Qt6::WebSockets)
+    target_compile_options(RhineSpotifySoloistRegression PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+    add_test(NAME qt_spotify_soloist_regression COMMAND RhineSpotifySoloistRegression)
+    set_tests_properties(qt_spotify_soloist_regression PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
 qt_add_executable(
     RhinePlatformRegression
     Qt/tests/PlatformRegression.cpp

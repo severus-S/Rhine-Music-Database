@@ -20,6 +20,7 @@ pkgs.mkShell {
     qt6.qtdeclarative
     qt6.qtshadertools
     qt6.qtmultimedia
+    qt6.qtwebsockets
     qt6.qtwayland
     qt6.qtsvg
     qt6.qtimageformats

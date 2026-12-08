@@ -49,8 +49,10 @@ inline constexpr bool AutomaticTransition = NativeAppleAudio;
 #endif
 #if !RHINE_MOBILE && (defined(Q_OS_WIN) || defined(Q_OS_LINUX) || defined(Q_OS_MACOS))
 inline constexpr bool MusicVideo = true;
+inline constexpr bool SpotifySoloist = true;
 #else
 inline constexpr bool MusicVideo = false;
+inline constexpr bool SpotifySoloist = false;
 #endif
 #ifdef Q_OS_WIN
 inline constexpr bool DesktopWallpaper = true;

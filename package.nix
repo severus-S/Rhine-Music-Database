@@ -34,7 +34,7 @@ stdenv.mkDerivation {
     npmHooks.npmConfigHook qt6.wrapQtAppsHook copyDesktopItems
   ];
   buildInputs = with qt6; [
-    qtbase qtdeclarative qtshadertools qtmultimedia qtwayland qtsvg qtimageformats
+    qtbase qtdeclarative qtshadertools qtmultimedia qtwebsockets qtwayland qtsvg qtimageformats
   ];
   npmFlags = [ "--ignore-scripts" ];
 

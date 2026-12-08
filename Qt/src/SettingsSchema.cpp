@@ -955,6 +955,16 @@ const QVector<SettingDescriptor> &descriptors() {
              .titleZh = "菜单栏歌词",
              .actionLabel = "显示与布局"});
 #endif
+        add({.id = "spotify-soloist",
+             .section = SectionId::Provider,
+             .kind = SettingKind::Action,
+             .binding = {.kind = BindingKind::Action, .action = "spotify:open"},
+             .order = 10,
+             .titleZh = "Spotify Connect",
+             .description = "通过本机 Spotify Soloist 播放并控制 Spotify。",
+             .showDescription = true,
+             .actionLabel = "打开 Spotify 面板",
+             .visible = [](const SettingsContext &) { return PlatformFeatures::SpotifySoloist; }});
         add({.id = "global-shortcuts-settings",
              .section = SectionId::Playback,
              .kind = SettingKind::Action,

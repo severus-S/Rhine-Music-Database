@@ -94,6 +94,22 @@ iOS / iPadOS 需要使用自签工具安装，推荐使用 [iloader](https://git
 
 Linux 和 Windows 默认使用 FFmpeg 音频后端。Windows 设置 `QT_MEDIA_BACKEND=windows` 可临时使用原生后端。macOS 和 iOS / iPadOS 使用 AVPlayer 音频后端。
 
+### Spotify Connect（桌面）
+
+Rhine 通过 Spotify 官方的 Soloist 客户端在本机播放。Rhine 的 Spotify 面板支持播放或暂停、切歌、拖动进度、调节音量和播放 Spotify 分享链接。
+
+1. 从 [Spotify Soloist](https://developer.spotify.com/documentation/soloist) 获取对应系统的客户端和个人 API Key。生成 Key 需要 Spotify Premium。
+2. 在本机启动 Soloist。以下是 Windows PowerShell 示例，`SOLOIST_API_KEY` 为当前终端中的个人 Key。
+
+   ```powershell
+   .\soloist.exe --device-name "Rhine Music Database" --api-key $env:SOLOIST_API_KEY --ws 127.0.0.1:9090
+   ```
+
+   macOS 和 Linux 使用 `./soloist`，并以 `"$SOLOIST_API_KEY"` 传入 Key。保持 Soloist 运行，并将 WebSocket 绑定到本机地址 `127.0.0.1`。
+3. 在 Spotify 的设备列表选择「Rhine Music Database」完成配对。回到 Rhine，打开 **设置 → 音乐来源 → Spotify Connect**，或使用托盘菜单中的 **Spotify Connect**，连接端口 `9090`。
+
+Spotify 曲库可在官方客户端浏览，然后将歌曲、专辑、歌单或单集的分享链接粘贴到 Rhine 面板。
+
 
 
 ## 功能列表
@@ -166,7 +182,7 @@ Linux 和 Windows 默认使用 FFmpeg 音频后端。Windows 设置 `QT_MEDIA_BA
 
 ### 构建
 
-**桌面端构建要求：** Qt 6.12+（含 Shader Tools、Multimedia）、CMake 3.24+、Ninja、Python 3、Node.js / npm 及对应平台的 C++ 编译器。官方 CI 统一使用 Qt 6.12.0 和 Node.js 26.11.1。Linux 额外需要 Qt 私有开发头文件。
+**桌面端构建要求：** Qt 6.12+（含 Shader Tools、Multimedia、WebSockets）、CMake 3.24+、Ninja、Python 3、Node.js / npm 及对应平台的 C++ 编译器。官方 CI 统一使用 Qt 6.12.0 和 Node.js 26.11.1。Linux 额外需要 Qt 私有开发头文件。
 
 克隆时请同步子模块（包含 FidelityFX SDK、DXC、glslang 等构建依赖）：
 

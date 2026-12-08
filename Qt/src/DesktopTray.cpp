@@ -1,5 +1,7 @@
 #include "DesktopTray.h"
 #include "AppStorage.h"
+#include "Engine.h"
+#include "SpotifyPanel.h"
 #include "TrayIcon.h"
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
 #include "DesktopLyricsSettings.h"
@@ -39,6 +41,12 @@ DesktopTray::DesktopTray(QWindow *window, Engine *engine, QObject *parent)
     connect(show, &QAction::triggered, this, &DesktopTray::restoreWindow);
     m_menu.addSeparator();
 #endif
+    auto *spotify = m_menu.addAction(QStringLiteral("Spotify Connect"));
+    connect(spotify, &QAction::triggered, this, &DesktopTray::openSpotifyPanel);
+    if (engine) {
+        connect(&engine->host, &Host::spotifyPanelRequested, this, &DesktopTray::openSpotifyPanel,
+                Qt::QueuedConnection);
+    }
     auto quit = m_menu.addAction(QStringLiteral("退出"));
     m_quit = quit;
     connect(quit, &QAction::triggered, this, &DesktopTray::quitApplication);
@@ -74,6 +82,22 @@ DesktopTray::DesktopTray(QWindow *window, Engine *engine, QObject *parent)
     qApp->installEventFilter(this);
 }
 
+DesktopTray::~DesktopTray() = default;
+
+void DesktopTray::openSpotifyPanel() {
+    if (!m_spotify) {
+        m_spotify = std::make_unique<SpotifyPanel>();
+        m_spotify->winId();
+        m_spotify->windowHandle()->setTransientParent(m_window);
+    }
+    if (!m_window->isVisible()) {
+        restoreWindow();
+    }
+    m_spotify->showNormal();
+    m_spotify->raise();
+    m_spotify->activateWindow();
+}
+
 bool DesktopTray::residentAvailable() const {
 #ifdef Q_OS_MACOS
     return m_menuBar && m_menuBar->available();
@@ -97,6 +121,9 @@ bool DesktopTray::eventFilter(QObject *watched, QEvent *event) {
             return true;
         }
         // 关闭即退出：放行关闭事件，让 Qt 在最后一个窗口关闭后结束进程。
+        if (m_spotify) {
+            m_spotify->close();
+        }
         QGuiApplication::setQuitOnLastWindowClosed(true);
     }
     return QObject::eventFilter(watched, event);
